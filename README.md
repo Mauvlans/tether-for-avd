@@ -6,9 +6,15 @@
 
 ## Install
 
-Follow **[Getting started](docs/release/GETTING-STARTED.md)**. It takes about 15 minutes.
+Follow **[Getting started](docs/release/GETTING-STARTED.md)**. It takes about 15 minutes and runs three containers:
 
-Current version: `1.0.0-beta.1`
+| Container | Image | Purpose |
+|---|---|---|
+| `tether` | `ghcr.io/mauvlans/tether-for-avd` | Portal, workers and scheduler |
+| `db` | `postgres:17` | Configuration and history |
+| `cache` | `valkey/valkey:8` | Job queue and live logs |
+
+Current version: `1.0.0-beta.2`
 
 ## License
 

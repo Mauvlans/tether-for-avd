@@ -1,8 +1,8 @@
-# Tether for AVD — single-host install.
+# Tether for AVD — single-host install: Tether, PostgreSQL and Valkey.
 #
 #   cp .env.example .env      # then set the values marked REQUIRED
 #   docker compose up -d
-#   docker compose logs api | grep -A3 "FIRST BOOT"
+#   docker compose logs tether | grep -A3 "FIRST BOOT"
 #
 # Everything Tether persists lives in three named volumes (database, state,
 # image store). Back those up; the containers themselves are disposable.
@@ -11,74 +11,47 @@
 # compose project on the same host that happens to share a directory name.
 name: ${COMPOSE_PROJECT_NAME:-tether-for-avd}
 
-x-app: &app
-  image: ${TETHER_IMAGE:-ghcr.io/mauvlans/tether-for-avd}:${TETHER_VERSION:-1.0.0-beta.1}
-  environment:
-    TETHER_DATABASE_URL: postgresql+psycopg://tether:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/tether
-    TETHER_REDIS_URL: redis://cache:6379/0
-    TETHER_LOG_LEVEL: ${TETHER_LOG_LEVEL:-INFO}
-    TETHER_STATE_DIR: /var/lib/tether
-    TETHER_FORGE_STORE_DIR: /var/lib/tether/forge
-    # HTTPS with a certificate Tether issues from its own CA. Required for
-    # image building: the Forge PE agent pins that CA and trusts nothing else.
-    TETHER_TLS_ENABLED: ${TETHER_TLS_ENABLED:-1}
-    TETHER_TLS_HOSTNAMES: ${TETHER_TLS_HOSTNAMES:?Set TETHER_TLS_HOSTNAMES in .env (this host's DNS name and IP)}
-    # How build VMs reach this server. Must use the HTTPS port as published below.
-    TETHER_GUEST_URL: ${TETHER_GUEST_URL:?Set TETHER_GUEST_URL in .env, e.g. https://tether.example.net:9443}
-  volumes:
-    - state:/var/lib/tether
-    - forge:/var/lib/tether/forge
-  depends_on:
-    db:
-      condition: service_healthy
-    cache:
-      condition: service_healthy
-  restart: unless-stopped
-
-x-worker-health: &worker-health
-  # The image's HEALTHCHECK probes the API port, which only `api` serves.
-  test: ["CMD", "python", "-c", "import os,redis,sqlalchemy as sa; redis.Redis.from_url(os.environ['TETHER_REDIS_URL']).ping(); sa.create_engine(os.environ['TETHER_DATABASE_URL']).connect().close()"]
-  interval: 20s
-  timeout: 8s
-  retries: 3
-  start_period: 30s
-
 services:
-  api:
-    <<: *app
-    command: api
+  tether:
+    image: ${TETHER_IMAGE:-ghcr.io/mauvlans/tether-for-avd}:${TETHER_VERSION:-1.0.0-beta.2}
+    # Portal, workers and scheduler in one container. If any of them stops,
+    # the container stops and restarts; interrupted jobs resume.
+    command: all
+    init: true
+    environment:
+      TETHER_DATABASE_URL: postgresql+psycopg://tether:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/tether
+      TETHER_REDIS_URL: redis://cache:6379/0
+      TETHER_LOG_LEVEL: ${TETHER_LOG_LEVEL:-INFO}
+      TETHER_STATE_DIR: /var/lib/tether
+      TETHER_FORGE_STORE_DIR: /var/lib/tether/forge
+      # HTTPS with a certificate Tether issues from its own CA. Required for
+      # image building: the Forge PE agent pins that CA and trusts nothing else.
+      TETHER_TLS_ENABLED: ${TETHER_TLS_ENABLED:-1}
+      TETHER_TLS_HOSTNAMES: ${TETHER_TLS_HOSTNAMES:?Set TETHER_TLS_HOSTNAMES in .env (this host's DNS name and IP)}
+      # How build VMs reach this server. Must use the HTTPS port as published below.
+      TETHER_GUEST_URL: ${TETHER_GUEST_URL:?Set TETHER_GUEST_URL in .env, e.g. https://tether.example.net:9443}
+      TETHER_WORKER_PROCESSES: ${TETHER_WORKER_PROCESSES:-4}
     ports:
       - "${TETHER_HTTP_PORT:-9080}:8000"
       - "${TETHER_HTTPS_PORT:-9443}:8443"
-
-  worker:
-    <<: *app
-    command: worker
-    healthcheck: *worker-health
-    # The API runs migrations on start. Workers and the scheduler query
-    # tables from their first tick, so on a clean install they must wait
-    # for the schema rather than log "relation does not exist" errors.
+    volumes:
+      - state:/var/lib/tether
+      - forge:/var/lib/tether/forge
     depends_on:
-      api:
-        condition: service_healthy
       db:
         condition: service_healthy
       cache:
         condition: service_healthy
-    deploy:
-      replicas: ${TETHER_WORKERS:-2}
-
-  scheduler:
-    <<: *app
-    command: scheduler
-    healthcheck: *worker-health
-    depends_on:
-      api:
-        condition: service_healthy
-      db:
-        condition: service_healthy
-      cache:
-        condition: service_healthy
+    healthcheck:
+      # The file exists only while every role is running; /readyz also
+      # proves the database answers.
+      test: ["CMD-SHELL", "test -f /tmp/tether-all-ready && curl -fsS http://localhost:8000/readyz"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 120s
+    stop_grace_period: 40s
+    restart: unless-stopped
 
   db:
     image: postgres:17

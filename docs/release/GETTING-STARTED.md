@@ -51,7 +51,7 @@ docker compose up -d
 docker compose ps
 ```
 
-All services should report `healthy` within about a minute.
+Three containers start: `tether` (portal, workers and scheduler), `db` and `cache`. All should report `healthy` within about a minute.
 
 ## 4. First sign-in
 
@@ -63,9 +63,9 @@ The setup wizard creates the owner account. Its email must use a regular domain;
 - **Pilot** and **production** installs ask for the one-time bootstrap token, printed on first boot:
 
 ```bash
-docker compose logs api | grep -A3 "FIRST BOOT"
+docker compose logs tether | grep -A3 "FIRST BOOT"
 # or, any time before it is used:
-docker compose exec api cat /var/lib/tether/bootstrap-token.txt
+docker compose exec tether cat /var/lib/tether/bootstrap-token.txt
 ```
 
 First run also creates a **break-glass account** and shows its password **once**. Store it somewhere safe; it's how you recover if sign-in breaks.
