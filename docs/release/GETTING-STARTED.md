@@ -78,7 +78,11 @@ The wizard walks through, in order (only the first is required to finish setup):
 2. **Hypervisor** — Proxmox, Hyper-V or vSphere connection details.
 3. **Active Directory** — domain, join account, target OU.
 
-Then build a golden image (**Images**) and deploy session hosts (**Deployments**).
+Then follow **Getting started** on the dashboard: build an image, create a host pool, and deploy session hosts.
+
+**Building on Proxmox:** upload a Windows 11 or Server 2025 ISO when you create the image. Tether adds the drivers and sends it to your cluster, so it needs about three times the ISO's size in free disk. The first build downloads the VirtIO drivers from fedorapeople.org. If this server can't reach it, upload `virtio-win-0.1.285.iso` under **Images → Media** first.
+
+**Who can sign in:** session hosts are joined to your domain, so assign users or groups that exist in Active Directory and sync to Entra ID. An Entra-only account can be assigned, but its connection fails with "We couldn't connect to the gateway because of an error."
 
 ## License
 
