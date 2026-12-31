@@ -84,6 +84,8 @@ Then follow **Getting started** on the dashboard: build an image, create a host 
 
 **Who can sign in:** session hosts are joined to your domain, so assign users or groups that exist in Active Directory and sync to Entra ID. An Entra-only account can be assigned, but its connection fails with "We couldn't connect to the gateway because of an error."
 
+**Removing hosts:** open **Deployments** and choose **Remove** on a host, or on the deployment to remove all of its hosts. This deletes the VMs and can't be undone.
+
 ## License
 
 Tether for AVD ships with a free **Community** license: no end date, no limits, no support. See **Settings → License**. Support keys are available from Mauvtek.
@@ -97,7 +99,7 @@ Use is governed by the [Community License Agreement (draft)](EULA-COMMUNITY-DRAF
 docker compose pull && docker compose up -d
 ```
 
-Database migrations run automatically on start. Back up the `db` and `state` volumes first.
+Check the [release notes](RELEASE-NOTES.md) first. Database migrations run automatically on start. Back up the `db` and `state` volumes first.
 
 ## Backing up
 
@@ -110,4 +112,4 @@ docker compose down        # stops; keeps your data
 docker compose down -v     # ALSO DELETES all data volumes
 ```
 
-Tether doesn't delete anything in Azure or on your hypervisors when you uninstall. Decommission session hosts from the portal first if you want them removed.
+Tether doesn't delete anything in Azure or on your hypervisors when you uninstall. Remove your deployments in the portal first if you want their session hosts gone.

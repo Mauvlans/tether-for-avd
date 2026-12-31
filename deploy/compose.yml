@@ -13,7 +13,7 @@ name: ${COMPOSE_PROJECT_NAME:-tether-for-avd}
 
 services:
   tether:
-    image: ${TETHER_IMAGE:-ghcr.io/mauvlans/tether-for-avd}:${TETHER_VERSION:-1.0.0-beta.5}
+    image: ${TETHER_IMAGE:-ghcr.io/mauvlans/tether-for-avd}:${TETHER_VERSION:-1.0.0-beta.6}
     # Portal, workers and scheduler in one container. If any of them stops,
     # the container stops and restarts; interrupted jobs resume.
     command: all

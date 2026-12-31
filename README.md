@@ -14,7 +14,7 @@ Follow **[Getting started](docs/release/GETTING-STARTED.md)**. It takes about 15
 | `db` | `postgres:17` | Configuration and history |
 | `cache` | `valkey/valkey:8` | Job queue and live logs |
 
-Current version: `1.0.0-beta.5`
+Current version: `1.0.0-beta.6` ([release notes](docs/release/RELEASE-NOTES.md))
 
 ## License
 
